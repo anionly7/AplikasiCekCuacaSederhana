@@ -1,11 +1,22 @@
 
+import java.sql.Connection;
+import java.sql.Statement;
+import java.sql.SQLException;
+import java.awt.Image;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.sql.PreparedStatement;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.sql.ResultSet;
+import javax.swing.ImageIcon;
+import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
-
 /**
  *
  * @author Axioo
@@ -20,12 +31,62 @@ public class CekCuacaFrame extends javax.swing.JFrame {
     public CekCuacaFrame() {
         initComponents();
         setTitle("Aplikasi Cek Cuaca Sederhana");
+        memuatKotaFavorit();
 
-//        DefaultTableModel model = new DefaultTableModel(
-//                new Object[]{"Tanggal", "Kota", "Suhu", "Kondisi", "Kelembapan", "Kecepatan Angin"}, 0
-//        );
-//
-//        tblRiwayat.setModel(model);
+        tblRiwayat.setModel(new javax.swing.table.DefaultTableModel(
+                new Object[][]{},
+                new String[]{
+                    "Kota", "Kondisi", "Suhu", "Kelembapan", "Angin"
+                }
+        ));
+        meloadRiwayatCuaca();
+
+        cmbKotaFavorit.addItemListener(e -> {
+            if (e.getStateChange() == java.awt.event.ItemEvent.SELECTED) {
+                String kotaDipilih = e.getItem().toString();
+                txtInputKota.setText(kotaDipilih);
+            }
+        });
+    }
+
+    private void memuatKotaFavorit() {
+        try (Connection conn = Database.DatabaseConnection.getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery("SELECT nama_kota FROM kota_favorite ORDER BY nama_kota ASC")) {
+
+            cmbKotaFavorit.removeAllItems(); // hapus daftar lama
+
+            while (rs.next()) {
+                cmbKotaFavorit.addItem(rs.getString("nama_kota"));
+            }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                    "Gagal memuat kota favorit: " + e.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        }
+    }
+
+    private void meloadRiwayatCuaca() {
+        DefaultTableModel model = (DefaultTableModel) tblRiwayat.getModel();
+        model.setRowCount(0); // Kosongkan tabel dulu agar tidak dobel
+
+        try (Connection conn = Database.DatabaseConnection.getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery("SELECT kota, kondisi, suhu, kelembapan, angin FROM riwayat_cuaca")) {
+
+            while (rs.next()) {
+                model.addRow(new Object[]{
+                    rs.getString("kota"),
+                    rs.getString("kondisi"),
+                    rs.getString("suhu"),
+                    rs.getString("kelembapan"),
+                    rs.getString("angin")
+                });
+            }
+
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Gagal memuat data riwayat cuaca:\n" + e.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     /**
@@ -49,7 +110,6 @@ public class CekCuacaFrame extends javax.swing.JFrame {
         btnCekCuaca = new javax.swing.JButton();
         jPanel4 = new javax.swing.JPanel();
         lblGambar = new javax.swing.JLabel();
-        lblSuhu = new javax.swing.JLabel();
         lblKondisi = new javax.swing.JLabel();
         jPanel5 = new javax.swing.JPanel();
         lblKelembapan = new javax.swing.JLabel();
@@ -57,6 +117,8 @@ public class CekCuacaFrame extends javax.swing.JFrame {
         jPanel6 = new javax.swing.JPanel();
         lblAngin = new javax.swing.JLabel();
         lblHasilAngin = new javax.swing.JLabel();
+        lblHasilKota = new javax.swing.JLabel();
+        lblSuhu = new javax.swing.JLabel();
         jPanel7 = new javax.swing.JPanel();
         lblRiwayat = new javax.swing.JLabel();
         jScrollPane1 = new javax.swing.JScrollPane();
@@ -77,10 +139,10 @@ public class CekCuacaFrame extends javax.swing.JFrame {
         jPanel2.setLayout(jPanel2Layout);
         jPanel2Layout.setHorizontalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel2Layout.createSequentialGroup()
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(496, 496, 496)
                 .addComponent(lblJudul)
-                .addGap(470, 470, 470))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         jPanel2Layout.setVerticalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -107,11 +169,21 @@ public class CekCuacaFrame extends javax.swing.JFrame {
         btnTambahFavorit.setFont(new java.awt.Font("Segoe UI", 3, 14)); // NOI18N
         btnTambahFavorit.setForeground(new java.awt.Color(255, 255, 255));
         btnTambahFavorit.setText("Tambah Favorite");
+        btnTambahFavorit.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnTambahFavoritActionPerformed(evt);
+            }
+        });
 
         btnCekCuaca.setBackground(new java.awt.Color(0, 0, 0));
         btnCekCuaca.setFont(new java.awt.Font("Segoe UI", 3, 14)); // NOI18N
         btnCekCuaca.setForeground(new java.awt.Color(255, 255, 255));
         btnCekCuaca.setText("Cek Cuaca");
+        btnCekCuaca.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCekCuacaActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
@@ -151,41 +223,36 @@ public class CekCuacaFrame extends javax.swing.JFrame {
         jPanel4.setBackground(new java.awt.Color(0, 0, 0));
 
         lblGambar.setForeground(new java.awt.Color(255, 255, 255));
-        lblGambar.setText("jLabel1");
-
-        lblSuhu.setFont(new java.awt.Font("Segoe UI", 1, 28)); // NOI18N
-        lblSuhu.setForeground(new java.awt.Color(255, 255, 255));
-        lblSuhu.setText("jLabel1");
 
         lblKondisi.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
         lblKondisi.setForeground(new java.awt.Color(255, 255, 255));
-        lblKondisi.setText("jLabel1");
 
         lblKelembapan.setFont(new java.awt.Font("Segoe UI", 3, 12)); // NOI18N
         lblKelembapan.setText("Kelembapan");
 
-        lblHasilKelembapan.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
-        lblHasilKelembapan.setText("jLabel1");
+        lblHasilKelembapan.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
+        lblHasilKelembapan.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
 
         javax.swing.GroupLayout jPanel5Layout = new javax.swing.GroupLayout(jPanel5);
         jPanel5.setLayout(jPanel5Layout);
         jPanel5Layout.setHorizontalGroup(
             jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel5Layout.createSequentialGroup()
-                .addGap(28, 28, 28)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel5Layout.createSequentialGroup()
+                .addContainerGap(27, Short.MAX_VALUE)
                 .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblKelembapan)
                     .addGroup(jPanel5Layout.createSequentialGroup()
-                        .addGap(6, 6, 6)
-                        .addComponent(lblHasilKelembapan, javax.swing.GroupLayout.PREFERRED_SIZE, 61, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(30, Short.MAX_VALUE))
+                        .addComponent(lblHasilKelembapan, javax.swing.GroupLayout.PREFERRED_SIZE, 67, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addContainerGap())
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel5Layout.createSequentialGroup()
+                        .addComponent(lblKelembapan)
+                        .addGap(23, 23, 23))))
         );
         jPanel5Layout.setVerticalGroup(
             jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel5Layout.createSequentialGroup()
                 .addComponent(lblKelembapan)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(lblHasilKelembapan, javax.swing.GroupLayout.DEFAULT_SIZE, 44, Short.MAX_VALUE)
+                .addComponent(lblHasilKelembapan, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
         );
 
@@ -195,65 +262,82 @@ public class CekCuacaFrame extends javax.swing.JFrame {
         lblAngin.setText("Kecepatan Angin");
 
         lblHasilAngin.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
-        lblHasilAngin.setText("jLabel2");
+        lblHasilAngin.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
 
         javax.swing.GroupLayout jPanel6Layout = new javax.swing.GroupLayout(jPanel6);
         jPanel6.setLayout(jPanel6Layout);
         jPanel6Layout.setHorizontalGroup(
             jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel6Layout.createSequentialGroup()
-                .addGap(14, 14, 14)
+                .addContainerGap()
                 .addGroup(jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblAngin)
                     .addGroup(jPanel6Layout.createSequentialGroup()
-                        .addGap(17, 17, 17)
-                        .addComponent(lblHasilAngin, javax.swing.GroupLayout.PREFERRED_SIZE, 64, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(19, Short.MAX_VALUE))
+                        .addGap(6, 6, 6)
+                        .addComponent(lblHasilAngin, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addGroup(jPanel6Layout.createSequentialGroup()
+                        .addComponent(lblAngin)
+                        .addGap(0, 0, Short.MAX_VALUE)))
+                .addContainerGap())
         );
         jPanel6Layout.setVerticalGroup(
             jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel6Layout.createSequentialGroup()
                 .addComponent(lblAngin)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(lblHasilAngin, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(lblHasilAngin, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
         );
+
+        lblHasilKota.setFont(new java.awt.Font("Segoe UI", 3, 36)); // NOI18N
+        lblHasilKota.setForeground(new java.awt.Color(255, 255, 255));
+        lblHasilKota.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblHasilKota.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
+
+        lblSuhu.setFont(new java.awt.Font("Segoe UI", 1, 28)); // NOI18N
+        lblSuhu.setForeground(new java.awt.Color(255, 255, 255));
 
         javax.swing.GroupLayout jPanel4Layout = new javax.swing.GroupLayout(jPanel4);
         jPanel4.setLayout(jPanel4Layout);
         jPanel4Layout.setHorizontalGroup(
             jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel4Layout.createSequentialGroup()
+                .addGap(138, 138, 138)
+                .addComponent(jPanel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(26, 26, 26)
+                .addComponent(jPanel6, javax.swing.GroupLayout.PREFERRED_SIZE, 107, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 0, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel4Layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(jPanel4Layout.createSequentialGroup()
-                        .addGap(94, 94, 94)
-                        .addComponent(lblGambar, javax.swing.GroupLayout.PREFERRED_SIZE, 184, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel4Layout.createSequentialGroup()
+                        .addComponent(lblGambar, javax.swing.GroupLayout.PREFERRED_SIZE, 193, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(lblSuhu)
-                            .addComponent(lblKondisi, javax.swing.GroupLayout.PREFERRED_SIZE, 203, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                    .addGroup(jPanel4Layout.createSequentialGroup()
-                        .addGap(133, 133, 133)
-                        .addComponent(jPanel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(18, 18, 18)
-                        .addComponent(jPanel6, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                            .addComponent(lblKondisi, javax.swing.GroupLayout.PREFERRED_SIZE, 203, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(lblSuhu, javax.swing.GroupLayout.PREFERRED_SIZE, 143, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addComponent(lblHasilKota, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 449, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(49, 49, 49))
         );
         jPanel4Layout.setVerticalGroup(
             jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel4Layout.createSequentialGroup()
-                .addGap(18, 18, 18)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel4Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(lblHasilKota, javax.swing.GroupLayout.PREFERRED_SIZE, 49, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblGambar, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(jPanel4Layout.createSequentialGroup()
-                        .addComponent(lblSuhu, javax.swing.GroupLayout.PREFERRED_SIZE, 82, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(lblKondisi, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addGap(18, 18, 18)
+                        .addGap(90, 90, 90)
+                        .addComponent(lblSuhu, javax.swing.GroupLayout.PREFERRED_SIZE, 45, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(lblKondisi, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 31, Short.MAX_VALUE))
+                    .addGroup(jPanel4Layout.createSequentialGroup()
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(lblGambar, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(18, 18, 18)))
                 .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addComponent(jPanel5, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jPanel6, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addComponent(jPanel6, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap())
         );
 
         jPanel7.setBackground(new java.awt.Color(255, 255, 255));
@@ -264,13 +348,13 @@ public class CekCuacaFrame extends javax.swing.JFrame {
 
         tblRiwayat.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null}
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null}
             },
             new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4", "Title 5", "Title 6"
+                "Title 1", "Title 2", "Title 3", "Title 4", "Title 5"
             }
         ));
         tblRiwayat.setShowGrid(true);
@@ -279,12 +363,22 @@ public class CekCuacaFrame extends javax.swing.JFrame {
         btnSimpanData.setBackground(new java.awt.Color(0, 0, 0));
         btnSimpanData.setFont(new java.awt.Font("Segoe UI", 3, 14)); // NOI18N
         btnSimpanData.setForeground(new java.awt.Color(255, 255, 255));
-        btnSimpanData.setText("Simpan Data");
+        btnSimpanData.setText("Export Data");
+        btnSimpanData.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnSimpanDataActionPerformed(evt);
+            }
+        });
 
         btnLoadData.setBackground(new java.awt.Color(0, 0, 0));
         btnLoadData.setFont(new java.awt.Font("Segoe UI", 3, 14)); // NOI18N
         btnLoadData.setForeground(new java.awt.Color(255, 255, 255));
         btnLoadData.setText("Load Data");
+        btnLoadData.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnLoadDataActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel7Layout = new javax.swing.GroupLayout(jPanel7);
         jPanel7.setLayout(jPanel7Layout);
@@ -293,16 +387,14 @@ public class CekCuacaFrame extends javax.swing.JFrame {
             .addGroup(jPanel7Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(jPanel7Layout.createSequentialGroup()
-                        .addComponent(lblRiwayat)
-                        .addGap(0, 0, Short.MAX_VALUE))
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 674, Short.MAX_VALUE)
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel7Layout.createSequentialGroup()
-                        .addGap(0, 0, Short.MAX_VALUE)
-                        .addComponent(btnLoadData, javax.swing.GroupLayout.PREFERRED_SIZE, 121, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(38, 38, 38)
-                        .addComponent(btnSimpanData, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap())
+                    .addComponent(lblRiwayat)
+                    .addGroup(jPanel7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                        .addGroup(jPanel7Layout.createSequentialGroup()
+                            .addComponent(btnLoadData, javax.swing.GroupLayout.PREFERRED_SIZE, 121, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGap(38, 38, 38)
+                            .addComponent(btnSimpanData, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 708, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         jPanel7Layout.setVerticalGroup(
             jPanel7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -310,12 +402,12 @@ public class CekCuacaFrame extends javax.swing.JFrame {
                 .addContainerGap()
                 .addComponent(lblRiwayat)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 442, Short.MAX_VALUE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jScrollPane1)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(btnLoadData, javax.swing.GroupLayout.DEFAULT_SIZE, 38, Short.MAX_VALUE)
-                    .addComponent(btnSimpanData, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addContainerGap())
+                    .addComponent(btnLoadData, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(btnSimpanData, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(12, 12, 12))
         );
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
@@ -329,8 +421,8 @@ public class CekCuacaFrame extends javax.swing.JFrame {
                     .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jPanel4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(jPanel7, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addComponent(jPanel7, javax.swing.GroupLayout.PREFERRED_SIZE, 722, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(20, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -338,11 +430,11 @@ public class CekCuacaFrame extends javax.swing.JFrame {
                 .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jPanel7, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(jPanel4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                    .addComponent(jPanel7, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                        .addComponent(jPanel4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
                 .addContainerGap())
         );
 
@@ -354,11 +446,219 @@ public class CekCuacaFrame extends javax.swing.JFrame {
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 0, Short.MAX_VALUE))
         );
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnCekCuacaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCekCuacaActionPerformed
+        String kota = txtInputKota.getText().trim();
+
+        if (kota.isEmpty() && cmbKotaFavorit.getSelectedItem() != null) {
+            kota = cmbKotaFavorit.getSelectedItem().toString();
+        }
+
+        if (kota.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Silakan masukkan atau pilih kota terlebih dahulu!",
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        try {
+            WeatherData data = WeatherAPI.getWeather(kota);
+
+            if (data == null) {
+                JOptionPane.showMessageDialog(this,
+                        "Data cuaca untuk kota \"" + kota + "\" tidak ditemukan.",
+                        "Gagal", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            // menampilkan ke GUI
+            lblHasilKota.setText(data.getKota());
+            lblKondisi.setText(data.getKondisi());
+            lblSuhu.setText(String.format("%.1f °C", data.getSuhu()));
+            lblHasilKelembapan.setText(data.getKelembapan() + " %");
+            lblHasilAngin.setText(data.getKecepatanAngin() + " m/s");
+            setWeatherIcon(data.getKondisi());
+
+            try (Connection conn = Database.DatabaseConnection.getConnection()) {
+                String sql = "INSERT INTO riwayat_cuaca (kota, kondisi, suhu, kelembapan, angin) VALUES (?, ?, ?, ?, ?)";
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ps.setString(1, data.getKota());
+                ps.setString(2, data.getKondisi());
+                ps.setString(3, String.format("%.1f °C", data.getSuhu()));
+                ps.setString(4, data.getKelembapan() + " %");
+                ps.setString(5, data.getKecepatanAngin() + " m/s");
+                ps.executeUpdate();
+            }
+
+            DefaultTableModel model = (DefaultTableModel) tblRiwayat.getModel();
+            model.addRow(new Object[]{
+                data.getKota(),
+                data.getKondisi(),
+                String.format("%.1f °C", data.getSuhu()),
+                data.getKelembapan() + " %",
+                data.getKecepatanAngin() + " m/s"
+            });
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                    "Terjadi kesalahan saat mengambil data cuaca:\n" + e.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        }
+    }//GEN-LAST:event_btnCekCuacaActionPerformed
+
+    private void btnTambahFavoritActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTambahFavoritActionPerformed
+        String kota = txtInputKota.getText().trim();
+
+        if (kota.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Masukkan nama kota terlebih dahulu!",
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        try (Connection conn = Database.DatabaseConnection.getConnection()) {
+
+            // Cek apakah kota sudah ada di database
+            String checkSql = "SELECT COUNT(*) FROM kota_favorite WHERE LOWER(nama_kota) = LOWER(?)";
+            PreparedStatement checkPs = conn.prepareStatement(checkSql);
+            checkPs.setString(1, kota);
+            ResultSet rs = checkPs.executeQuery();
+
+            if (rs.next() && rs.getInt(1) > 0) {
+                JOptionPane.showMessageDialog(this,
+                        "Kota \"" + kota + "\" sudah ada di daftar favorit!",
+                        "Duplikat", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            String insertSql = "INSERT INTO kota_favorite (nama_kota) VALUES (?)";
+            PreparedStatement ps = conn.prepareStatement(insertSql);
+            ps.setString(1, kota);
+            ps.executeUpdate();
+
+            cmbKotaFavorit.addItem(kota);
+            cmbKotaFavorit.setSelectedItem(kota);
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                    "Terjadi kesalahan saat menambah kota favorit:\n" + e.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        }
+    }//GEN-LAST:event_btnTambahFavoritActionPerformed
+
+    private void btnLoadDataActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLoadDataActionPerformed
+        try {
+            // Baca file CSV
+            BufferedReader br = new BufferedReader(new FileReader("dataRiwayat_cuaca.csv"));
+            DefaultTableModel model = (DefaultTableModel) tblRiwayat.getModel();
+            model.setRowCount(0); // Hapus isi tabel sebelumnya
+
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] data = line.split(",");
+
+                if (data.length >= 5) {
+                    Object[] row = {
+                        data[0], // Kota
+                        data[1], // Kondisi
+                        data[2], // Suhu
+                        data[3], // Kelembapan
+                        data[4] // Angin
+                    };
+                    model.addRow(row);
+                }
+            }
+
+            br.close();
+            JOptionPane.showMessageDialog(this, "Data berhasil dimuat!");
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Gagal memuat data: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }//GEN-LAST:event_btnLoadDataActionPerformed
+
+    private void btnSimpanDataActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSimpanDataActionPerformed
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter("dataRiwayat_cuaca.csv", false))) {
+            DefaultTableModel model = (DefaultTableModel) tblRiwayat.getModel();
+
+            // Tulis header kolom
+            bw.write("Kota,Kondisi,Suhu,Kelembapan,Angin");
+            bw.newLine();
+
+            // Tulis isi tabel
+            for (int i = 0; i < model.getRowCount(); i++) {
+                for (int j = 0; j < model.getColumnCount(); j++) {
+                    bw.write(model.getValueAt(i, j).toString());
+                    if (j < model.getColumnCount() - 1) {
+                        bw.write(",");
+                    }
+                }
+                bw.newLine();
+            }
+
+            JOptionPane.showMessageDialog(this, "Data berhasil disimpan ke CSV!");
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Gagal menyimpan data: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }//GEN-LAST:event_btnSimpanDataActionPerformed
+
+    private void setWeatherIcon(String kondisi) {
+        String iconPath = null; // tidak ada gambar default
+
+        kondisi = kondisi.toLowerCase();
+
+        if (kondisi.contains("clear") || kondisi.contains("sunny")) {
+            iconPath = "/resources/image/cerah.png";
+        } else if (kondisi.contains("cloud") || kondisi.contains("clouds") || kondisi.contains("berawan")) {
+            iconPath = "/resources/image/berawan.png";
+        } else if (kondisi.contains("light rain") || kondisi.contains("drizzle")) {
+            iconPath = "/resources/image/hujanRingan.png";
+        } else if (kondisi.contains("thunderstorm") || kondisi.contains("storm") || kondisi.contains("badai")) {
+            iconPath = "/resources/image/badai.png";
+        } else if (kondisi.contains("rain") || kondisi.contains("hujan ringan")) {
+            iconPath = "/resources/image/hujan.png";
+        } else if (kondisi.contains("mist")) {
+            iconPath = "/resources/image/kabut.png";   // jika Anda punya ikon mist sendiri
+        } else if (kondisi.contains("fog")) {
+            iconPath = "/resources/image/fog.png";    // ikon kabut tebal
+        } else if (kondisi.contains("haze")) {
+            iconPath = "/resources/image/haze.png";   // ikon polusi/haze
+        } else if (kondisi.contains("smoke")) {
+            iconPath = "/resources/image/smoke.png";
+        } else if (kondisi.contains("snow") || kondisi.contains("salju")) {
+            iconPath = "/resources/image/salju.png";
+        }
+
+        // 🔹 Tampilkan gambar hanya jika ditemukan
+        if (iconPath != null) {
+            try {
+                ImageIcon icon = new ImageIcon(getClass().getResource(iconPath));
+                Image image = icon.getImage().getScaledInstance(
+                        lblGambar.getWidth(),
+                        lblGambar.getHeight(),
+                        Image.SCALE_SMOOTH
+                );
+                lblGambar.setIcon(new ImageIcon(image));
+                lblGambar.setText(null); // hapus teks
+            } catch (Exception e) {
+                lblGambar.setText("Ikon tidak ditemukan");
+                lblGambar.setIcon(null);
+            }
+        } else {
+            // Jika tidak ada kecocokan, kosongkan gambar
+            lblGambar.setIcon(null);
+            lblGambar.setText("Tidak ada ikon cuaca");
+        }
+    }
 
     /**
      * @param args the command line arguments
@@ -403,6 +703,7 @@ public class CekCuacaFrame extends javax.swing.JFrame {
     private javax.swing.JLabel lblGambar;
     private javax.swing.JLabel lblHasilAngin;
     private javax.swing.JLabel lblHasilKelembapan;
+    private javax.swing.JLabel lblHasilKota;
     private javax.swing.JLabel lblInputKota;
     private javax.swing.JLabel lblJudul;
     private javax.swing.JLabel lblKelembapan;
